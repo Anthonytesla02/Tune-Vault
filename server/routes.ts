@@ -1,4 +1,3 @@
-
 import express, { type Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
@@ -32,8 +31,8 @@ export async function registerRoutes(
   app: Express
 ): Promise<Server> {
   // Increase payload size for audio files
-  app.use(express.json({ limit: '50mb' }));
-  app.use(express.urlencoded({ limit: '50mb', extended: true }));
+  app.use(express.json({ limit: '100mb' }));
+  app.use(express.urlencoded({ limit: '100mb', extended: true }));
 
   // Auth Setup
   app.use(
@@ -123,7 +122,7 @@ export async function registerRoutes(
       if (err instanceof z.ZodError) {
         return res.status(400).json({ message: err.errors[0].message });
       }
-      throw err;
+      res.status(500).json({ message: "Server error during upload" });
     }
   });
 
