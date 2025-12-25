@@ -1,0 +1,12 @@
+## Packages
+framer-motion | Essential for page transitions, list entry animations, and player controls
+lucide-react | Beautiful icons for the UI
+clsx | Utility for conditional classes
+tailwind-merge | Utility for merging tailwind classes
+
+## Notes
+Tailwind Config - extend fontFamily:
+fontFamily: {
+  display: ["var(--font-display)"],
+  body: ["var(--font-body)"],
+}
