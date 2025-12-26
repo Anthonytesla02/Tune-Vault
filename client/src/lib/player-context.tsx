@@ -7,6 +7,8 @@ interface PlayerContextType {
   volume: number;
   progress: number;
   duration: number;
+  isShuffle: boolean;
+  isRepeat: boolean;
   play: (song: Song) => void;
   pause: () => void;
   toggle: () => void;
@@ -14,6 +16,8 @@ interface PlayerContextType {
   previous: () => void;
   seek: (value: number) => void;
   setVolume: (value: number) => void;
+  toggleShuffle: () => void;
+  toggleRepeat: () => void;
   queue: Song[];
   setQueue: (songs: Song[]) => void;
 }
@@ -27,10 +31,11 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const [progress, setProgress] = useState(0);
   const [duration, setDuration] = useState(0);
   const [queue, setQueue] = useState<Song[]>([]);
+  const [isShuffle, setIsShuffle] = useState(false);
+  const [isRepeat, setIsRepeat] = useState(false);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
-  // Initialize audio element
   useEffect(() => {
     audioRef.current = new Audio();
     audioRef.current.volume = volume;
@@ -39,7 +44,14 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
 
     const handleTimeUpdate = () => setProgress(audio.currentTime);
     const handleDurationChange = () => setDuration(audio.duration || 0);
-    const handleEnded = () => next();
+    const handleEnded = () => {
+      if (isRepeat) {
+        audio.currentTime = 0;
+        audio.play();
+      } else {
+        next();
+      }
+    };
 
     audio.addEventListener('timeupdate', handleTimeUpdate);
     audio.addEventListener('durationchange', handleDurationChange);
@@ -51,12 +63,10 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       audio.removeEventListener('ended', handleEnded);
       audio.pause();
     };
-  }, []);
+  }, [isRepeat]);
 
-  // Handle play/pause logic when state changes
   useEffect(() => {
     if (currentSong && audioRef.current) {
-      // Only set src if it's different to prevent reloading
       if (audioRef.current.src !== currentSong.fileData) {
         audioRef.current.src = currentSong.fileData;
         audioRef.current.load();
@@ -93,9 +103,15 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
 
   const next = () => {
     if (!currentSong || queue.length === 0) return;
-    const currentIndex = queue.findIndex(s => s.id === currentSong.id);
-    const nextIndex = (currentIndex + 1) % queue.length;
-    play(queue[nextIndex]);
+    
+    if (isShuffle) {
+      const randomIndex = Math.floor(Math.random() * queue.length);
+      play(queue[randomIndex]);
+    } else {
+      const currentIndex = queue.findIndex(s => s.id === currentSong.id);
+      const nextIndex = (currentIndex + 1) % queue.length;
+      play(queue[nextIndex]);
+    }
   };
 
   const previous = () => {
@@ -116,6 +132,9 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     setVolumeState(value);
   };
 
+  const toggleShuffle = () => setIsShuffle(!isShuffle);
+  const toggleRepeat = () => setIsRepeat(!isRepeat);
+
   return (
     <PlayerContext.Provider value={{
       currentSong,
@@ -123,6 +142,8 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       volume,
       progress,
       duration,
+      isShuffle,
+      isRepeat,
       play,
       pause,
       toggle,
@@ -130,6 +151,8 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       previous,
       seek,
       setVolume,
+      toggleShuffle,
+      toggleRepeat,
       queue,
       setQueue
     }}>
